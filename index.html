@@ -22,6 +22,7 @@ h2{font-size:clamp(26px,4vw,38px)}
 .band{padding:clamp(28px,4vw,64px) max(5vw,16px)}.wrap{max-width:1140px;margin:0 auto}
 .lead{color:var(--mut);max-width:62ch;font-size:17px;margin:10px 0 0}
 html{scroll-padding-top:64px}
+[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -84,6 +85,7 @@ select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
 .bars .o{background:#7d8c80}.bars .n{background:var(--green)}
 .price{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 16px;align-items:baseline;background:var(--card);border-radius:12px;padding:14px 16px;margin:4px 0 16px}
 .price b{font:800 24px Archivo,sans-serif;white-space:nowrap}.price small{color:var(--mut);font-size:14px}
+.badge{display:inline-block;background:var(--wheat);color:#2b2205;font-weight:600;font-size:13px;border-radius:99px;padding:5px 12px;margin-bottom:10px}
 .src{display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:10px;background:var(--acc);color:#fff;font-weight:600;text-decoration:none}
 .fine{font-size:13px;color:var(--mut);margin:14px 0 0;max-width:62ch}
 </style>
@@ -91,12 +93,13 @@ select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
   <div class="wrap res">
     <div class="ph" role="img" aria-label="Técnico reprogramando la ECU de un tractor en el campo"></div>
     <div class="rt">
+      <span class="badge" id="rBadge" hidden>Medido en dinamómetro en la zona</span>
       <h2 id="rTit"></h2>
       <p class="sub" id="rSub"></p>
       <div id="rMet"></div>
       <div class="price"><div><small>Valor referencial del servicio</small><br><b id="rPrice"></b></div><small id="rPriceNote"></small></div>
       <a class="src" id="rSrc" target="_blank" rel="noopener">Ver ficha del proveedor →</a>
-      <p class="fine">Cifras de referencia publicadas por proveedores de archivos de reprogramación (Stage 1) y medidas en el motor. En su tractor medimos la ganancia real en la toma de fuerza, antes y después, y se la entregamos por escrito.</p>
+      <p class="fine" id="rFine">Cifras de referencia publicadas por proveedores de archivos de reprogramación (Stage 1) y medidas en el motor. En su tractor medimos la ganancia real en la toma de fuerza, antes y después, y se la entregamos por escrito.</p>
     </div>
   </div>
 </section>
@@ -116,7 +119,7 @@ select:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset
     <div class="req">
       <div><h3>Inyección electrónica</h3><p>Common rail o inyectores comandados por la ECU, lo que en la práctica cumplen los tractores Tier 3 o posteriores.</p></div>
       <div><h3>Toma de fuerza trasera</h3><p>Estándar de 540 o 1.000 rpm, donde conectamos el dinamómetro.</p></div>
-      <div><h3>Hasta 170 kW en la toma de fuerza</h3><p>Es la capacidad de ensayo continuo del dinamómetro, cerca de 230 HP en la toma de fuerza.</p></div>
+      <div><h3>Potencia en la toma de fuerza</h3><p>Hasta 170 kW (cerca de 230 HP) en ensayo continuo. Los tractores más potentes se miden a 1.000 rpm con corridas cortas.</p></div>
       <div class="no"><h3>Tractor en garantía</h3><p>El fabricante puede rechazar la garantía si detecta un cambio de software. Se lo explicamos por escrito antes de intervenir.</p></div>
     </div>
     <div class="brands"><span>John Deere</span><span>New Holland</span><span>Claas</span><span>Massey Ferguson</span><span>Case IH</span><span>Valtra</span><span>Deutz-Fahr</span><span>Landini</span><span>LS Tractor*</span><span>Kubota*</span></div>
@@ -217,6 +220,7 @@ const D=[
 ['John Deere','6530 · 115 HP',115,155,500,620,FS+'tuning-file/john-deere-6530'],
 ['John Deere','6130R · 130 HP',130,160,609,750,FS+'tuning-file/john-deere-6130r-all'],
 ['John Deere','6155M · 6.8 L · 155 HP',155,185,700,850,FS+'tuning-file/john-deere-6mserie-6155-m-68l-155hp/'],
+['Claas','Axion 870 · 6.7 L · 2022',268,289,1127,1239,null,{u:'CV',med:1}],
 ['Claas','Arion 410 · 95 HP',95,120,420,530,FS+'tuning-file/claas-arion-410'],
 ['Claas','Arion 440 · 4.5 L · 120 HP',120,150,520,640,'https://chipupdate.file-service.com/account/en/specs-pages/claas/arion/all/440-45-120hp-tier-4'],
 ['Claas','Arion 620 · 135 HP',135,165,580,640,'https://chipupdate.file-service.com/account/en/specs-pages/claas/arion/all/620-135hp'],
@@ -246,8 +250,8 @@ const D=[
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const nf=v=>v.toLocaleString('es-CL');
-const get=k=>{try{return localStorage.getItem('ecu2-'+k)}catch(e){return null}};
-const put=(k,v)=>{try{localStorage.setItem('ecu2-'+k,v)}catch(e){}};
+const get=k=>{try{return localStorage.getItem('ecu3-'+k)}catch(e){return null}};
+const put=(k,v)=>{try{localStorage.setItem('ecu3-'+k,v)}catch(e){}};
 const marcas=[...new Set(D.map(d=>d[0]))];
 
 function fillMarca(pref){
@@ -270,19 +274,24 @@ function show(){
   const d=D[+$('sModelo').value];if(!d)return;
   put('marca',d[0]);put('modelo',$('sModelo').value);
   $('rTit').textContent=`${d[0]} ${d[1].split(' · ')[0]}`;
-  $('rSub').textContent=`${d[1]} · Reprogramación Stage 1`;
-  const pc=(a,b)=>`+${Math.round((b-a)/a*100)} %`;
+  const x=d[7]||{},u=x.u||'HP',med=!!x.med;
+  $('rSub').textContent= med?`${d[1]} · Stage 1 medido en la toma de fuerza`:`${d[1]} · Reprogramación Stage 1`;
+  const pc=(a,b)=>'+'+((b-a)/a*100).toLocaleString('es-CL',{maximumFractionDigits:med?2:0})+' %';
+  $('rBadge').hidden=!med;
   $('rMet').innerHTML=
-    `<div class="metric"><div class="hd"><h3>Potencia (+${d[3]-d[2]} HP)</h3><span class="gain">${pc(d[2],d[3])}</span></div>${bar(d[2],d[3],'HP')}</div>`+
+    `<div class="metric"><div class="hd"><h3>Potencia (+${d[3]-d[2]} ${u})</h3><span class="gain">${pc(d[2],d[3])}</span></div>${bar(d[2],d[3],u)}</div>`+
     `<div class="metric"><div class="hd"><h3>Torque (+${nf(d[5]-d[4])} N·m)</h3><span class="gain">${pc(d[4],d[5])}</span></div>${bar(d[4],d[5],'N·m')}</div>`;
   const hp=d[2];
   $('rPrice').textContent= hp<=80?'$400.000':hp>200?'$780.000':'$400.000 a $780.000';
   $('rPriceNote').textContent= (hp<=80||hp>200?'Según el tramo de potencia':'Según el tramo de potencia de su tractor')+' · más $45.000 de traslado';
-  $('rSrc').href=d[6];
+  $('rSrc').hidden=med; if(d[6])$('rSrc').href=d[6];
+  $('rFine').textContent= med
+    ?'Ensayo real en dinamómetro de toma de fuerza Eggers, realizado en la zona por Prestación de Servicios Bergström: tractor en condición original y luego con reprogramación Stage 1. Es el caso en que se basa este servicio.'
+    :'Cifras de referencia publicadas por proveedores de archivos de reprogramación (Stage 1) y medidas en el motor. En su tractor medimos la ganancia real en la toma de fuerza, antes y después, y se la entregamos por escrito.';
 }
 $('sMarca').addEventListener('change',()=>fillModelo());
 $('sModelo').addEventListener('change',show);
-fillMarca(get('marca')||'John Deere');
+fillMarca(get('marca')||'Claas');
 }
 </script>
 </body>
